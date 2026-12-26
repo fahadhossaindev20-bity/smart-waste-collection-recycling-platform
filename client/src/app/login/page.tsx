@@ -19,6 +19,35 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    const userStr = params.get("user");
+    const error = params.get("error");
+
+    if (error) {
+      toast.error(error === "account_deactivated" ? "Account is deactivated" : "Google login failed");
+      window.history.replaceState({}, "", "/login");
+      return;
+    }
+
+    if (token && userStr) {
+      try {
+        const userData = JSON.parse(decodeURIComponent(userStr));
+        localStorage.setItem("token", token);
+        localStorage.setItem("user", JSON.stringify(userData));
+        toast.success("Login successful!");
+        window.history.replaceState({}, "", "/login");
+        switch (userData.role) {
+          case "admin": router.push("/admin/dashboard"); break;
+          case "operator": router.push("/operator/dashboard"); break;
+          default: router.push("/dashboard"); break;
+        }
+      } catch {
+        toast.error("Login failed");
+      }
+      return;
+    }
+
     if (user) {
       switch (user.role) {
         case "admin": router.push("/admin/dashboard"); break;
@@ -45,16 +74,10 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    try {
-      await googleLogin({ name: "Google User", email: "google@example.com" });
-      toast.success("Login successful!");
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || "Google login failed");
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogleLogin = () => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const backendBase = apiUrl.replace(/\/api$/, "");
+    window.location.href = `${backendBase}/api/auth/google/redirect`;
   };
 
   if (authLoading) {

@@ -51,16 +51,10 @@ export default function RegisterPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
-    setLoading(true);
-    try {
-      await googleLogin({ name: "Google User", email: "google@example.com" });
-      toast.success("Registration successful!");
-    } catch (error: any) {
-      toast.error(error.response?.data?.error || "Google sign-up failed");
-    } finally {
-      setLoading(false);
-    }
+  const handleGoogleLogin = () => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+    const backendBase = apiUrl.replace(/\/api$/, "");
+    window.location.href = `${backendBase}/api/auth/google/redirect`;
   };
 
   if (authLoading) {
