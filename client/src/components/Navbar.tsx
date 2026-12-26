@@ -92,16 +92,16 @@ export default function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full border-b transition-all duration-300 ${
+      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
         scrolled
-          ? "bg-white/95 shadow-sm backdrop-blur-md"
-          : "bg-white"
+          ? "bg-white/95 shadow-sm backdrop-blur-xl border-b border-gray-200/50"
+          : "bg-white border-b border-gray-100"
       }`}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+        <Link href="/" className="flex items-center gap-2 group">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
             <Recycle className="h-5 w-5" />
           </div>
           <span className="text-xl font-bold text-gray-900">
@@ -115,7 +115,7 @@ export default function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200 ${
                 pathname === link.href
                   ? "bg-emerald-50 text-emerald-700"
                   : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"

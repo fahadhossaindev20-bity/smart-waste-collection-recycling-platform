@@ -15,7 +15,7 @@ const categorySchema = new Schema<ICategory>(
   {
     name: { type: String, required: true, unique: true },
     description: { type: String, required: true },
-    image: { type: String, required: true },
+    image: { type: String, default: "" },
     pricePerKg: { type: Number, required: true, min: 0 },
     examples: [{ type: String }],
     isActive: { type: Boolean, default: true },
