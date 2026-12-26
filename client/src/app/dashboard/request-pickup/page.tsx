@@ -23,8 +23,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ImagePlus,
   Loader2,
   Trash2,
+  X,
 } from "lucide-react";
 
 interface SelectedCategory {
@@ -71,6 +73,25 @@ export default function RequestPickupPage() {
       { estimatedWeight: number; description: string; image: string }
     >
   >({});
+
+  // Upload state
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+
+  const handleImageUpload = async (catId: string, file: File) => {
+    setUploading((prev) => ({ ...prev, [catId]: true }));
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const res = await api.post("/upload", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      updateItemDetail(catId, "image", res.data.url);
+    } catch (error: any) {
+      alert(error.response?.data?.error || "Image upload failed");
+    } finally {
+      setUploading((prev) => ({ ...prev, [catId]: false }));
+    }
+  };
 
   // Step 3 state
   const [pickupAddress, setPickupAddress] = useState("");
@@ -318,14 +339,44 @@ export default function RequestPickupPage() {
                     />
                   </div>
                   <div>
-                    <Label>Image URL (optional)</Label>
-                    <Input
-                      placeholder="https://..."
-                      value={itemDetails[cat._id]?.image || ""}
-                      onChange={(e) =>
-                        updateItemDetail(cat._id, "image", e.target.value)
-                      }
-                    />
+                    <Label>Waste Image (optional)</Label>
+                    {itemDetails[cat._id]?.image ? (
+                      <div className="relative w-full h-24 mt-1 rounded-lg overflow-hidden border">
+                        <img
+                          src={itemDetails[cat._id].image}
+                          alt="Uploaded waste"
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateItemDetail(cat._id, "image", "")}
+                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-0.5 hover:bg-red-600"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center gap-2 mt-1 px-3 py-2 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-emerald-400 hover:bg-emerald-50 transition-colors">
+                        {uploading[cat._id] ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4 text-gray-400" />
+                        )}
+                        <span className="text-sm text-gray-500">
+                          {uploading[cat._id] ? "Uploading..." : "Upload image"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleImageUpload(cat._id, file);
+                          }}
+                          disabled={uploading[cat._id]}
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
                 <div>
