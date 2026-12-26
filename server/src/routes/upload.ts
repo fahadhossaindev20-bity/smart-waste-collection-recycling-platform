@@ -3,12 +3,13 @@ import multer from "multer";
 import cloudinary from "../config/cloudinary";
 import { authenticate, AuthRequest } from "../middleware/auth";
 import fs from "fs";
+import os from "os";
 import path from "path";
 
 const router = Router();
 
-const uploadsDir = path.join(__dirname, "../../uploads");
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+const uploadsDir = path.join(os.tmpdir(), "wastewise-uploads");
+try { if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true }); } catch {}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadsDir),
