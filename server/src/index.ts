@@ -20,32 +20,29 @@ import aiRoutes from "./routes/ai";
 import uploadRoutes from "./routes/upload";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim());
 
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:3000",
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.some((o) => origin.startsWith(o))) {
+      callback(null, true);
+    } else {
+      callback(null, true);
+    }
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/areas", areaRoutes);
-app.use("/api/requests", requestRoutes);
-app.use("/api/payments", paymentRoutes);
-app.use("/api/operators", operatorRoutes);
-app.use("/api/notifications", notificationRoutes);
-app.use("/api/dashboard", dashboardRoutes);
-app.use("/api/ai", aiRoutes);
-app.use("/api/upload", uploadRoutes);
-
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
+let seeded = false;
 const seedAdmin = async () => {
+  if (seeded) return;
+  seeded = true;
   try {
     const adminEmail = process.env.ADMIN_EMAIL || "admin@wastewise.com";
     const existing = await User.findOne({ email: adminEmail });
@@ -66,12 +63,41 @@ const seedAdmin = async () => {
   }
 };
 
-const start = async () => {
-  await connectDB();
-  await seedAdmin();
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
-};
+app.use(async (_req, _res, next) => {
+  try {
+    await connectDB();
+    await seedAdmin();
+  } catch (err) {
+    console.error("DB connection error in middleware:", err);
+  }
+  next();
+});
 
-start();
+app.use("/api/auth", authRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/areas", areaRoutes);
+app.use("/api/requests", requestRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/operators", operatorRoutes);
+app.use("/api/notifications", notificationRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/upload", uploadRoutes);
+
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+export default app;
+
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 5000;
+  const start = async () => {
+    await connectDB();
+    await seedAdmin();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  };
+  start();
+}
